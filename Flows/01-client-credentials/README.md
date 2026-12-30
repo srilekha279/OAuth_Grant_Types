@@ -1,93 +1,201 @@
+# OAuth 2.0 Grant Types - Hands-on Practice
 
-# 01 - OAuth 2.0 Client Credentials Grant
+## Environment
 
-## 1. Objective
+- Identity Provider: Keycloak 26.8.4
+- Realm: `oauth-learning`
+- Backend API: Python FastAPI
+- API Testing: Postman and Swagger UI
+- Programming Language: Python
 
-Understand how an application obtains an access token
-using its own credentials, without a user logging in.
+---
 
-## 2. Real-world scenario
+# 1. Client Credentials Flow
 
-Adobe's backend needs to access a downstream API.
+## Objective
 
-Adobe authenticates itself using:
-- Client ID
-- Client Secret
+Understand how a backend application obtains an access token from Keycloak without user interaction and uses it to access a protected API.
 
-The Authorization Server validates these credentials
-and issues an access token.
+### Scenario
 
-## 3. OAuth roles
+The Adobe backend application needs to access the Orders API.
 
-| Role | Responsibility |
+There is no user login involved. The backend authenticates itself using its client ID and client secret.
+
+## 1.1 Keycloak Configuration
+
+### Create Realm
+
+1. Open `http://localhost:8080`.
+2. Log in to the Keycloak Admin Console.
+3. Create a realm named `oauth-learning`.
+
+### Create Client: adobe-backend
+
+Navigate to:
+
+`Clients → Create client`
+
+Configure the following:
+
+| Setting | Value |
 |---|---|
-| Client | Application requesting access |
-| Authorization Server | Issues access tokens |
-| Resource Server | Hosts the protected API |
-| Resource Owner | Not involved as a user in this grant |
+| Client type | OpenID Connect |
+| Client ID | `adobe-backend` |
+| Client authentication | ON |
+| Authorization | OFF |
+| Standard flow | OFF |
+| Direct access grants | OFF |
+| Implicit flow | OFF |
+| Service accounts roles | ON |
 
-## 4. Important OAuth parameters
+After creating the client:
 
-| Parameter | Meaning |
+1. Open the Credentials tab.
+2. Copy the generated Client Secret.
+3. Keep the secret private. Never commit it to Git.
+
+### Create Client: orders-api
+
+Navigate to:
+
+`Clients → Create client`
+
+Configure the following:
+
+| Setting | Value |
 |---|---|
-| grant_type | Specifies the grant being used |
-| client_id | Identifies the application |
-| client_secret | Authenticates the application |
-| scope | Permissions being requested |
-| access_token | Token issued by the authorization server |
-| token_type | Usually Bearer |
-| expires_in | Token lifetime in seconds |
+| Client type | OpenID Connect |
+| Client ID | `orders-api` |
+| Client authentication | OFF |
+| Authorization | OFF |
+| Standard flow | OFF |
+| Direct access grants | OFF |
+| Implicit flow | OFF |
+| Service accounts roles | OFF |
 
-## 5. Token Request
+This client represents our Orders API (resource server).
 
-POST /oauth/token
+## 1.2 Request Access Token Using Postman
 
-Content-Type: application/x-www-form-urlencoded
+**Method:** POST
 
-grant_type=client_credentials
-&scope=read
+**Token endpoint:**
 
-Client authentication:
-HTTP Basic Authentication
+`http://localhost:8080/realms/oauth-learning/protocol/openid-connect/token`
 
-## 6. Expected Token Response
+### Authorization
 
-{
-  "access_token": "example-token",
-  "token_type": "Bearer",
-  "expires_in": 300,
-  "scope": "read"
-}
+Select Basic Auth:
 
-## 7. Calling the protected API
+- Username: `adobe-backend`
+- Password: Client Secret of `adobe-backend`
 
-GET /api/resource
+### Body
 
-Authorization: Bearer ACCESS_TOKEN
+Select `x-www-form-urlencoded`.
 
-The Resource Server validates the token and
-returns the protected resource.
+| Key | Value |
+|---|---|
+| grant_type | `client_credentials` |
 
-## 8. Important observations
+Send the request.
 
-- No user login is involved.
-- No authorization code is involved.
-- No redirect URI is needed.
-- No refresh token should be issued in this grant.
-- Client credentials must remain confidential.
+Keycloak returns an access token.
 
-## 9. Security considerations
+## 1.3 JWT Validation in FastAPI
 
-- Never expose the client secret in browser JavaScript.
-- Use HTTPS in real deployments.
-- Validate access tokens at the Resource Server.
-- Grant only the necessary scopes.
+The Orders API receives the access token through the Authorization header.
 
-## 10. Practice questions
+The API uses PyJWT and Keycloak's JWKS endpoint to:
 
-1. Why is there no user login?
-2. Why does the client need a secret?
-3. What happens if the client secret is incorrect?
-4. Why can't we send the client secret to Angular?
-5. What is the difference between client authentication
-   and access-token authentication?
+1. Retrieve the signing key.
+2. Verify the JWT signature.
+3. Verify the issuer.
+4. Verify the expiration time.
+
+**Issuer:**
+
+`http://localhost:8080/realms/oauth-learning`
+
+**JWKS endpoint:**
+
+`http://localhost:8080/realms/oauth-learning/protocol/openid-connect/certs`
+
+**Note:** Audience validation is temporarily disabled in this Python learning implementation. We will implement audience validation in the .NET API using JWT Bearer middleware.
+
+## 1.4 Test Results
+
+| Test | Expected result | Result |
+|---|---|---|
+| Request token using Client Credentials | Access token returned | Successful |
+| Send valid Keycloak token to Orders API | 200 OK | Successful |
+| Send malformed/fake JWT | 401 Unauthorized | Successful |
+
+## 1.5 Important Concepts Learned
+
+- Client Credentials is used for machine-to-machine authentication.
+- No human user needs to log in.
+- The client secret authenticates the backend application to Keycloak.
+- Keycloak signs the JWT using its private key.
+- The API verifies the JWT using Keycloak's public signing key.
+- A refresh token is generally not issued in this flow.
+- The client requests another access token when the current token expires.
+
+---
+
+# 2. Authorization Code Flow
+
+## Objective
+
+Understand how a web application authenticates a user through an Identity Provider and receives an authorization code, which is exchanged for an access token.
+
+### Scenario
+
+A user wants to access the Orders Web Application.
+
+Instead of collecting the user's password, the application redirects the user to Keycloak for authentication.
+
+## 2.1 Keycloak Configuration
+
+### Create Client: orders-web
+
+Navigate to:
+
+`Clients → Create client`
+
+Configure the following:
+
+### General settings
+
+| Setting | Value |
+|---|---|
+| Client type | OpenID Connect |
+| Client ID | `orders-web` |
+| Name | `Orders Web Application` |
+| Description | Confidential web client for learning OAuth 2.0 Authorization Code flow |
+
+### Capability config
+
+| Setting | Value |
+|---|---|
+| Client authentication | ON |
+| Authorization | OFF |
+| Standard flow | ON |
+| Direct access grants | OFF |
+| Implicit flow | OFF |
+| Service accounts roles | OFF |
+
+### Login settings
+
+| Setting | Value |
+|---|---|
+| Root URL | Leave blank |
+| Home URL | Leave blank |
+| Valid redirect URIs | `https://oauth.pstmn.io/v1/callback` |
+| Valid post logout redirect URIs | Leave blank |
+| Web origins | Leave blank |
+
+The redirect URI is Postman's callback URL. Keycloak redirects the browser to this URL after successful authentication.
+
+---
