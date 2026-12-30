@@ -1,8 +1,21 @@
-# from fastapi import FastAPI, Header, HTTPException
+import jwt
+
+from jwt import PyJWKClient
+from jwt.exceptions import InvalidTokenError, PyJWKClientError
+
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 app = FastAPI()
+ISSUER = "http://localhost:8080/realms/oauth-learning"
+
+JWKS_URL = (
+    "http://localhost:8080/realms/oauth-learning/"
+    "protocol/openid-connect/certs"
+)
+
+jwks_client = PyJWKClient(JWKS_URL)
+
 security = HTTPBearer(auto_error=False)
 
 @app.get("/")
@@ -26,17 +39,36 @@ def get_orders(
     if credentials is None:
         raise HTTPException(
             status_code=401,
-            detail="Authorization header missing"
+            detail="Bearer token missing"
         )
 
     token = credentials.credentials
 
-    print("Token received:", token)
+    try:
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
 
-    return {
-        "message": "Orders retrieved successfully",
-        "orders": [
-            {"id": 1, "product": "Laptop"},
-            {"id": 2, "product": "Keyboard"}
-        ]
-    }
+        payload = jwt.decode(
+            token,
+            signing_key.key,
+            algorithms=["RS256"],
+            issuer=ISSUER,
+            options={"verify_aud": False}
+        )
+
+        print("Token successfully validated!")
+        print("Client ID:", payload.get("client_id"))
+
+        return {
+            "message": "Orders retrieved successfully",
+            "client": payload.get("client_id"),
+            "orders": [
+                {"id": 1, "product": "Laptop"},
+                {"id": 2, "product": "Keyboard"}
+            ]
+        }
+
+    except (InvalidTokenError, PyJWKClientError) as error:
+        raise HTTPException(
+            status_code=401,
+            detail=f"Invalid access token: {str(error)}"
+        )
