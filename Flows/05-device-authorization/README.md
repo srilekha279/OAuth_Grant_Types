@@ -99,3 +99,66 @@ Keycloak successfully returned access, refresh and ID tokens.
 - The device code is used to request tokens.
 - The device polls the token endpoint until authorization is completed or an error occurs.
 - The polling interval and device code expiration must be respected.
+
+
+
+
+## Programmatic Implementation (Python)
+
+### Objective
+
+Implement OAuth 2.0 Device Authorization Grant using Python.
+
+This flow is useful for devices with limited input capabilities, such as smart TVs and command-line applications.
+
+### Keycloak Configuration
+
+Client ID: `orders-device`
+
+Client authentication: OFF
+
+OAuth 2.0 Device Authorization Grant: ON
+
+No client secret is required.
+
+### Implementation
+
+File: `client.py`
+
+The Python application performs these steps:
+
+1. Requests a device code from Keycloak.
+2. Receives the device code, user code and verification URL.
+3. Displays the verification URL and user code.
+4. User opens the URL in a browser and completes authentication.
+5. Python polls the token endpoint while waiting for authorization.
+6. Keycloak issues tokens after successful user authorization.
+7. Python calls the Orders API using the access token.
+
+### Run the Application
+
+```powershell
+py .\Flows\05-device-authorization\client.py
+```
+
+### Expected Result
+
+After the user completes authentication in the browser, the Python application receives an access token and successfully calls the Orders API.
+
+Expected API client:
+
+`orders-device`
+
+### Understanding Polling Responses
+
+- `authorization_pending`: User has not completed authorization. Wait and retry.
+- `slow_down`: Increase the polling interval.
+- `access_denied`: User denied authorization.
+- `expired_token`: Device code has expired.
+
+### Security Observations
+
+- Device codes must remain confidential.
+- User codes are displayed to the user for authorization.
+- Device codes have a limited lifetime.
+- Applications must respect the polling interval returned by the authorization server.
