@@ -60,7 +60,8 @@ def get_orders(
 
         return {
             "message": "Orders retrieved successfully",
-            "client": payload.get("client_id"),
+            # "client": payload.get("client_id"),
+            "client": payload.get("client_id") or payload.get("azp"),
             "orders": [
                 {"id": 1, "product": "Laptop"},
                 {"id": 2, "product": "Keyboard"}
