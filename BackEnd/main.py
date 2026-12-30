@@ -6,7 +6,18 @@ from jwt.exceptions import InvalidTokenError, PyJWKClientError
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://127.0.0.1:5500"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["Authorization"]
+)
+
 ISSUER = "http://localhost:8080/realms/oauth-learning"
 
 JWKS_URL = (

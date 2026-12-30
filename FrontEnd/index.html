@@ -1,0 +1,35 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OAuth Implicit Grant Demo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Orders Application</h1>
+
+        <p>OAuth 2.0 - Implicit Grant Demonstration</p>
+
+        <button id="loginButton">Login with Keycloak</button>
+
+        <button id="ordersButton" disabled>
+            Get Orders
+        </button>
+
+        <button id="logoutButton" disabled>
+            Clear Session
+        </button>
+
+        <p id="status">Not authenticated</p>
+
+        <h3>Orders</h3>
+        <pre id="orders"></pre>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
