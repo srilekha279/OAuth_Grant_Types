@@ -87,3 +87,71 @@ Authorization type: OAuth 2.0
 - PKCE is an additional security mechanism used with Authorization Code flow; it is not a separate OAuth grant type.
 
 **Note:** Audience validation is currently disabled in the Python API learning implementation. It will be covered in the .NET API implementation.
+
+
+
+
+
+## Programmatic Implementation (Python)
+
+### Objective
+
+Implement Authorization Code with PKCE using a Python application.
+
+This flow uses PKCE instead of a client secret to protect the authorization code exchange.
+
+### Keycloak Configuration
+
+Client ID: `orders-spa`
+
+Client authentication: OFF
+
+Standard flow: ON
+
+Require PKCE: ON
+
+PKCE Method: S256
+
+Valid redirect URI:
+
+`http://127.0.0.1:5001/callback`
+
+### Implementation
+
+File: `client.py`
+
+The Python application performs these steps:
+
+1. Generates a random code verifier.
+2. Calculates the SHA-256 code challenge.
+3. Redirects the browser to Keycloak with the code challenge.
+4. User authenticates with Keycloak.
+5. Keycloak redirects to the Python callback with an authorization code.
+6. Python validates the state parameter.
+7. Python sends the authorization code and original code verifier to the token endpoint.
+8. Keycloak verifies the PKCE challenge and issues tokens.
+9. Python calls the Orders API using the access token.
+
+### Run the Application
+
+```powershell
+py .\Flows\03-authorization-code-pkce\client.py
+```
+
+No client secret is required.
+
+### Expected Result
+
+The application receives an access token and successfully calls the Orders API.
+
+Expected API client:
+
+`orders-spa`
+
+### Security Observations
+
+- PKCE protects the authorization code from being redeemed by an application that does not possess the original code verifier.
+- Only the code challenge is sent in the authorization request.
+- The original code verifier is sent during token exchange.
+- S256 is the recommended challenge method.
+- PKCE is particularly important for public clients that cannot securely store a client secret.
