@@ -162,3 +162,85 @@ The access token contained the following claims:
 | Orders API accepted the token | 200 OK |
 
 **Note:** Our Python API currently skips audience validation. The token's audience is `account`, not `orders-api`. Audience validation will be implemented in the .NET API exercise.
+
+
+
+
+## Programmatic Implementation (Python)
+
+### Objective
+
+Implement the OAuth 2.0 Authorization Code flow using a Python web client.
+
+Unlike the Client Credentials flow, this flow involves a user signing in through a browser.
+
+### Keycloak Configuration
+
+Client ID: `orders-web`
+
+Client authentication: ON
+
+Standard flow: ON
+
+Direct access grants: OFF
+
+Valid redirect URI:
+
+`http://127.0.0.1:5000/callback`
+
+The client secret is stored in an environment variable, not in the source code.
+
+### Implementation
+
+File: `client.py`
+
+The Python application performs these steps:
+
+1. Generates a random `state` value.
+2. Redirects the browser to Keycloak's authorization endpoint.
+3. User authenticates with Keycloak.
+4. Keycloak redirects the browser to the Python callback URL with an authorization code.
+5. Python validates the returned `state`.
+6. Python exchanges the authorization code for an access token.
+7. Python calls the Orders API using the Bearer token.
+
+### Run the Application
+
+Set the client secret:
+
+```powershell
+$env:ORDERS_WEB_CLIENT_SECRET = "YOUR_CLIENT_SECRET"
+```
+
+Run:
+
+```powershell
+py .\Flows\02-authorization-code\client.py
+```
+
+### Expected Result
+
+The browser opens the Keycloak login page.
+
+After successful authentication, the Python application receives the authorization code, exchanges it for an access token, and calls the Orders API.
+
+Expected API response:
+
+```json
+{
+  "message": "Orders retrieved successfully",
+  "client": "orders-web",
+  "orders": [
+    {"id": 1, "product": "Laptop"},
+    {"id": 2, "product": "Keyboard"}
+  ]
+}
+```
+
+### Security Observations
+
+- The client secret is kept on the backend.
+- The authorization code is short-lived and single-use.
+- The `state` parameter helps protect against CSRF attacks.
+- The redirect URI must match the URI registered in Keycloak.
+- The access token is sent to the API using the Bearer authorization scheme.
