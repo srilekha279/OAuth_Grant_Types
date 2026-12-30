@@ -75,3 +75,57 @@ The new access token had updated `iat` and `exp` values.
 - Refresh tokens must be securely stored.
 - When refresh token rotation is enabled, applications should replace the old refresh token with the newly issued one.
 - ID tokens and access tokens serve different purposes.
+
+
+
+
+## Programmatic Implementation (Python)
+
+### Objective
+
+Implement the OAuth 2.0 Refresh Token flow using Python.
+
+### Keycloak Configuration
+
+Client ID: `orders-web`
+
+Client authentication: ON
+
+Standard flow: ON
+
+Valid redirect URI:
+
+`http://127.0.0.1:5002/callback`
+
+### Implementation
+
+File: `client.py`
+
+The Python application performs these steps:
+
+1. Starts the Authorization Code flow.
+2. Receives the authorization code through the local callback.
+3. Exchanges the authorization code for an access token and refresh token.
+4. Sends a refresh token request to Keycloak.
+5. Receives a new access token.
+6. Calls the Orders API using the new access token.
+
+### Run the Application
+
+```powershell
+$env:ORDERS_WEB_CLIENT_SECRET = "YOUR_CLIENT_SECRET"
+
+py .\Flows\04-refresh-token\client.py
+```
+
+### Expected Result
+
+The application obtains initial tokens, refreshes the access token and successfully calls the Orders API.
+
+### Security Observations
+
+- Refresh tokens allow applications to obtain new access tokens without requiring the user to authenticate again.
+- Refresh tokens must be stored securely.
+- Refresh tokens should never be exposed to the browser or application logs.
+- When refresh token rotation is enabled, applications must replace the old refresh token with the newly issued one.
+- Refresh tokens can expire or be revoked.
